@@ -1,0 +1,88 @@
+# ===============================
+# Kibana values.yaml for Minikube practice
+# ===============================
+
+elasticsearchHosts: "http://elasticsearch-master:9200"  # Internal ES service in cluster
+replicas: 1
+
+# Skip SSL verification (no certs needed for local test)
+ELASTICSEARCH_SSL_VERIFICATIONMODE: none
+
+# No credentials or certificate secret needed for testing
+elasticsearchCertificateSecret: ""
+preInstallJob:
+  enabled: false
+
+# Extra environment variables (already handled in template, avoid duplicates)
+extraEnvs: []
+
+# Kibana image
+image: "docker.elastic.co/kibana/kibana"
+imageTag: "8.5.1"
+imagePullPolicy: "IfNotPresent"
+
+# Resources
+resources:
+  requests:
+    cpu: "200m"
+    memory: "512Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+
+# Server settings
+serverHost: "0.0.0.0"
+protocol: http
+httpPort: 5601
+healthCheckPath: "/"
+
+# Kibana config (optional)
+kibanaConfig: {}
+
+# Security context
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  capabilities:
+    drop:
+      - ALL
+
+# Service account
+serviceAccount: ""
+automountToken: true
+priorityClassName: ""
+
+# Expose Kibana externally via NodePort
+service:
+  type: NodePort
+  port: 5601
+  nodePort: 30001
+
+# Ingress (disabled)
+ingress:
+  enabled: false
+
+# Probes
+readinessProbe:
+  failureThreshold: 3
+  initialDelaySeconds: 10
+  periodSeconds: 10
+  successThreshold: 3
+  timeoutSeconds: 5
+
+# Node selectors / affinity / tolerations
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Extra volumes / containers
+extraVolumes: []
+extraVolumeMounts: []
+extraContainers: []
+extraInitContainers: []
+
+# Lifecycle hooks (optional)
+lifecycle: {}

@@ -1,0 +1,91 @@
+# Ensure the Helm conditional is closed at the end of the file
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: {{ include "fluent-bit.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: fluent-bit
+    component: logging
+spec:
+  selector:
+    matchLabels:
+      app: fluent-bit
+      component: logging
+  template:
+    metadata:
+      labels:
+        app: fluent-bit
+        component: logging
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name | default (include "fluent-bit.fullname" .) }}
+      securityContext:
+        {{- if .Values.podSecurityContext }}
+{{ toYaml .Values.podSecurityContext | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: fluent-bit
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy | default "IfNotPresent" }}
+          securityContext:
+            {{- if .Values.securityContext }}
+{{ toYaml .Values.securityContext | nindent 16 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.containerPorts.http | default 2020 }}
+              protocol: TCP
+{{- if .Values.command }}
+          command:
+            {{- toYaml .Values.command | nindent 12 }}
+{{- end }}
+{{- if .Values.args }}
+          args:
+            {{- toYaml .Values.args | nindent 12 }}
+{{- end }}
+          volumeMounts:
+            {{- range .Values.daemonSetVolumeMounts }}
+            - name: {{ .name }}
+              mountPath: {{ .mountPath }}
+              {{- if .readOnly }}
+              readOnly: {{ .readOnly }}
+              {{- end }}
+            {{- end }}
+            - name: config
+              mountPath: /fluent-bit/etc/conf
+              readOnly: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        {{- range .Values.daemonSetVolumes }}
+        - name: {{ .name }}
+          {{- if .hostPath }}
+          hostPath:
+            path: {{ .hostPath.path }}
+            {{- if .hostPath.type }}
+            type: {{ .hostPath.type }}
+            {{- end }}
+          {{- end }}
+        {{- end }}
+        - name: config
+          configMap:
+            name: {{ include "fluent-bit.fullname" . }}
+            items:
+              - key: fluent-bit.conf
+                path: fluent-bit.conf
+              - key: custom_parsers.conf
+                path: custom_parsers.conf
+      dnsPolicy: {{ .Values.dnsPolicy | default "ClusterFirst" }}
+      hostNetwork: {{ .Values.hostNetwork | default false }}
+{{- if .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 6 }}
+{{- end }}
+{{- if .Values.tolerations }}
+      tolerations:
+        {{- toYaml .Values.tolerations | nindent 6 }}
+{{- end }}
+{{- if .Values.affinity }}
+      affinity:
+        {{- toYaml .Values.affinity | nindent 6 }}
+{{- end }}

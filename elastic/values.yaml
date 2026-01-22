@@ -1,0 +1,124 @@
+clusterName: "elasticsearch"
+nodeGroup: "master"
+
+roles:
+  - master
+  - data
+
+
+replicas: 1
+
+image: "docker.elastic.co/elasticsearch/elasticsearch"
+imageTag: "8.5.1"
+imagePullPolicy: "IfNotPresent"
+
+
+# =========================
+# DISABLE SECURITY (IMPORTANT)
+# =========================
+esConfig:
+  elasticsearch.yml: |
+    xpack.security.enabled: false
+    xpack.security.http.ssl.enabled: false
+    xpack.security.transport.ssl.enabled: false
+    discovery.type: single-node
+
+# Dummy password to satisfy readiness probe
+secret:
+  enabled: true
+  password: "dummy"
+
+secret:
+  enabled: false
+
+createCert: false
+protocol: http
+
+# =========================
+# NETWORK
+# =========================
+networkHost: "0.0.0.0"
+httpPort: 9200
+transportPort: 9300
+
+service:
+  enabled: true
+  type: NodePort
+  nodePort: 32000
+
+# =========================
+# RESOURCES (SMALL)
+# =========================
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "500m"
+    memory: "1Gi"
+
+# =========================
+# STORAGE (EPHEMERAL)
+# =========================
+persistence:
+  enabled: false
+
+
+volumeClaimTemplate: {}
+
+# =========================
+# NETWORK POLICY (FIX FOR NIL POINTER)
+# =========================
+networkPolicy:
+  http:
+    enabled: false
+  transport:
+    enabled: false
+
+# =========================
+# PROBES (LET HELM HANDLE)
+# =========================
+readinessProbe:
+  initialDelaySeconds: 20
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 5
+
+clusterHealthCheckParams: "wait_for_status=yellow&timeout=1s"
+
+# =========================
+# SECURITY CONTEXT (SAFE)
+# =========================
+podSecurityContext:
+  fsGroup: 1000
+
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  capabilities:
+    drop:
+      - ALL
+
+# =========================
+# RBAC / PSP / INGRESS OFF
+# =========================
+rbac:
+  create: false
+
+podSecurityPolicy:
+  create: false
+
+ingress:
+  enabled: false
+
+# =========================
+# MISC
+# =========================
+sysctlInitContainer:
+  enabled: true
+
+antiAffinity: ""
+podManagementPolicy: "Parallel"
+
+tests:
+  enabled: false
